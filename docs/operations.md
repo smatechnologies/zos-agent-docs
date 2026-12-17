@@ -103,10 +103,10 @@ Tracking is provided through storage queues, control blocks and tables located i
 
 The RECLOG DD in the OPCONxx Proc designates a sequential generation dataset that logs all significant traffic to and from the SAM. This log is a repository for current trigger table contents and provides a minute-by-minute status for system recovery after an outage. For this reason, the OPCONxx task(s) should always be one of the last tasks to terminate during planned shutdowns. If OPCONxx is terminated before all production processing is complete, or there are multiple intermediate IPLs (without starting the agent), it could cause SMA Opcon to post 'in-flight' jobs as errors when it is reinstated.
 
-The log also takes "checkpoints" each hour to record changes to trigger tables and so forth. Each night at midnight (00:00:01hrs) the XPSLOGQ program log automatically spins off a new generation. The operator can also request a spin-off (F *lsamname*,SPINLOG) at any time. The SPINLOG command can also be a scheduled job; however, SMA recommends that the number of generations retained should be sufficient for a full week of processing logs to be available.
+The log also takes "checkpoints" each hour to record changes to trigger tables and so forth. Each night, at the first wake-up interval after the date changes, the agent automatically spins off a new generation of the log, unless SPINOFF=N is set in XPSPRMxx. The operator can also request a spin-off (F *lsamname*,SPINLOG) at any time. The SPINLOG command can also be a scheduled job; however, SMA recommends that the number of generations retained should be sufficient for a full week of processing logs to be available.
 
 :::note
-A new generation of the XPSLOG is dynamically allocated at agent startup and after each SPINLOG command. The new dataset is allocated with the equivalent of SPACE=(CYL,(80,16),RLSE) and will be allocated on an available STORAGE volume using the default dynamic allocation UNITNAME specified by the system programmer.
+A new generation of the XPSLOG is dynamically allocated at agent startup and after each SPINLOG command. The new dataset is allocated with the equivalent of SPACE=(CYL,(80,16)) and will be allocated on an available STORAGE volume using the default dynamic allocation UNITNAME specified by the system programmer.
  
 SMA recommends using DFSMS or a third-party DASD management system to override the default allocation, if necessary, but the UNIT and/or VOLUME can be specified with the LOG-UNIT and LOG-VOLUME parameters in the XPSPRMxx member, if desired.
  
@@ -155,13 +155,13 @@ If you start the agent with an optional task name the lsamname in the commands b
 |F lsamname,DISP=WTOT|Displays the agent WTO trigger table on the LPAR SYSLOG.|Displayed by XPSAUDIT.|
 |F lsamname,DISP=EV|Displays the agent event table on the LPAR SYSLOG.|Displayed by XPSAUDIT.|
 |F lsamname,DISP=ALL|Displays all internal parms and values.|Displayed by XPSAUDIT. XPSAUDIT checks only the first two characters of the operand (ST, JO, PR, DS, FI, WT, or EV); any other value, including ALL, displays everything.|
-|F lsamname,SPINLOG|Spins off the current generation of the RECLOG.|Allocates a new generation of the RECLOG. By default, this occurs automatically every midnight).|
+|F lsamname,SPINLOG|Spins off the current generation of the RECLOG.|Allocates a new generation of the RECLOG. By default, this also occurs automatically after midnight (SPINOFF=Y).|
 |F lsamname,REPEXIT|Exits Reinit.|Releases ECSA, re-allocates and reloads SMF exits.|
 |F lsamname,REPUSER1|User exit 1 reinit.|Resets submit user exit 1. REPUSER1 is the only user exit number the agent recognizes.|
 |F lsamname,CLEARQ|Clears agent execution queues.|Use only as directed by SMA Support.|
-|F lsamname,TRACE=Y&#124;N&#124;0&#124;9&#124;[1-8]{1,8}|Sets SYSLOG trace options.|Use only as directed by SMA Support.|
+|F lsamname,TRACE=Y&#124;N&#124;0&#124;[1-9]{1,9}|Sets SYSLOG trace options.|Use only as directed by SMA Support.|
 |F lsamname,RESET=S[,NOPROMPT]<br/>F lsamname,RESET=C<br/>F lsamname,RESET=(ssss)<br/><br/>Caution: This command should only be entered during failover recovery.|Re-initializes the agent.|S= System RESET – completely removes agent internals and restarts all tasks. The agent issues message XPS105A to confirm the reset unless NOPROMPT is coded.<br/>C=Cycle agent – simply shuts down the agent and restarts it. No confirmation prompt is issued.<br/>If RESET=(ssss) is coded, the agent's Machine ID is set to ssss and, on a Sysplex, the agent is switched from LSAM to PSAM. No confirmation prompt is issued and no RESET=C is performed.|
-|F lsamname,RESET=I|Resets the server and agent tasks.|Signals the XPSERVER and XPSAGENT tasks to reset.|
+|F lsamname,RESET=I|Resets the server and agent tasks.|Signals the XPSERVER and XPSAGENT tasks to reset. XPSERVER issues message XPS046A with the text `TCP/IP Re-Init:`.|
 |F lsamname,SHUTDOWN|Shuts down the SMA Opcon agent.|Cycles down the agent and stop the XPSPLEX task.|
 |F lsamname,REMOVEX[,NOPROMPT]<br/><br/>Caution: Do not use this command unless directed by SMA.|Removes the agent and internals.|Shuts down the agent and removes all exits and storage queues. The agent issues message XPS105A to confirm the request unless NOPROMPT is coded.|
 |F lsamname,STOP|Stops the agent.|Same as `P lsamname`.|
@@ -210,7 +210,7 @@ The XPSPLEX task manages Adoption and Fail-Over reconfiguration. The primary LSA
 
 For example, the command `F XPSPLEX,ADOPTWKLD(SYS2,20)` causes the LSAM on which the command was issued to add work scheduled for PSAM machine id SYS2 to the LSAM workload.
 
-In the above example, up to 20 SYS2 processes can run at once. SYS2 must not have an XPSPLEX or OPCONxx task running or the command fails.
+In the above example, up to 20 SYS2 processes can run at once. If you omit the count (for example, `F XPSPLEX,ADOPTWKLD(SYS2)`), the count defaults to 10. The count can be at most two digits. SYS2 must not have an XPSPLEX or OPCONxx task running or the command fails.
 
 The command `F XPSPLEX,DROPWKLD(SYS2)` reverses the process, and runs automatically when an XPSPLEX task starts on SYS2.
 
@@ -261,7 +261,6 @@ Sample JCL:
 1. The SMAFT server listening port must be supplied on the command line.
 2. Members XPFTSRVR and XPRXCRC must be in the SYSEXEC library.
 3. Security is determined using normal z/OS security server rules.
-4. Security is determined using normal z/OS security server rules.
 
 Stop the server with a z/OS cancel command.
 

@@ -37,7 +37,7 @@ Before continuing on, review the agent JCL procedure in your system PROCLIB and 
 //*STEPLIB DD DSN=OPCON.V210003.LINKLIB,DISP=SHR 
 //*
 //*******************************************************************
-//* XPSPARMS default is to use XPSMRM00 
+//* XPSPARMS default is to use XPSPRM00 
 //* Optionally, specify an explicit XPSPARM member 
 //* If XPSPARMS is omitted, OpCon will use the system parmlib 
 //XPSPARMS DD DSN=OPCON.V210003.INSTLIB,DISP=SHR 
@@ -49,13 +49,13 @@ Before continuing on, review the agent JCL procedure in your system PROCLIB and 
 //RECLOG   DD DSN=OPCON.V210003.ZOS1.LSAMLOG&LOGEN,DISP=OLD 
 ```
 
-During Installation Verification Procedures (IVP), several DD statements are used to access IVP Jobs and REXX procedures. These DD statements are clearly marked ("IVP ONLY") and may be removed or modified when XPS390 is ready for production.
+During Installation Verification Procedures (IVP), several DD statements are used to access IVP Jobs and REXX procedures. These DD statements are clearly marked ("FOR IVP") and may be removed or modified when XPS390 is ready for production.
 
-The **XPSPARMS** DD statement, if present, specifies the library containing the XPSPARM members. If it is not present, the agent will read the parms from the system PARMLIB. If the XPSPARMS DD statement includes a member name, that member will be used to initialize the agent configuration. If the statement or the member is not included, that agent will default to member XPSPRM00. (An agent started with a non-default XPSID will use member XPSPRM0x, where **x** is the XPSID.)
+The **XPSPARMS** DD statement, if present, specifies the library containing the XPSPARM members. If it is not present, the agent will read the parms from the system PARMLIB. If the XPSPARMS DD statement includes a member name that begins with XPSPRM, that member will be used to initialize the agent configuration. A member name that does not begin with XPSPRM is ignored. If the statement or the member is not included, that agent will default to member XPSPRM00. (An agent started with a non-default XPSID will use member XPSPRM0x, where **x** is the XPSID.)
 
 Next, you should review your installation agent run-time options in XPSPRM00.
 
-The sample XPSPRMxx member in INSTLIB lists every parameter with its default value, but every line is commented out. The agent uses the built-in default for any parameter that is not specified, so a new installation runs with the defaults shown in [Run-time parameters](#run-time-parameters). To override a default, uncomment that parameter's line and change its value. Uncomment only the parameters you need to change.
+The XPSPRM00 member that the installation creates in INSTLIB sets MACHINEID and contains a commented-out line for most of the other parameters. The agent uses the built-in default for any parameter that is not specified, so apart from MACHINEID a new installation runs with the defaults shown in [Run-time parameters](#run-time-parameters). To override a default, uncomment that parameter's line and change its value. Uncomment only the parameters you need to change.
 
 The following example shows the current parameter settings that the agent displays in message XPS021I:
 
@@ -107,7 +107,7 @@ SETQUES=(JOB=120;MSG=3840;DSN=480;WTO=480;EVT=240)
 ```
 
 :::note
-- Leading spaces are ignored
+- Leading spaces are ignored, but a line that begins with 16 or more spaces is skipped
 - Lines that begin with `*`, `#`, or `;` are treated as comments and ignored
 - All characters after the first space following an entry on the line are considered comments
 - Multiple parameters on a single line must be separated by commas. Commas may be used for continuation, but they are optional between lines
@@ -140,10 +140,10 @@ The optional *@systemname* prefix can be used to filter the input records. Any r
 |XPSDYNAM|IEESYSAS|Identifies the cataloged procedure to use for dynamic tasks (REXX and Operator Command events).<br/><br/>The value also forms the procedure portion of the STARTED-class key SAF uses to assign a USERID to each dynamic address space. See [STARTED class — dynamic event address space USERID](reference/saf-resources.md#started-class-dynamic-event-userid).|
 |PORT|3100|The port for the TCPIP HOST IP address.<br/>This value must be a valid TCP/IP port number and cannot be used by any other process.|
 |JORSPORT|+1|Port number for JORS, expressed as an offset from PORT or as an absolute port number.<br/>This is always stored as a relative offset, so it changes when PORT changes.<br/>JORSPORT=+0 disables the JORS server. JORSPORT=0 does not disable JORS; the agent keeps the previous offset.|
-|PROCESS|030|A number defining the maximum number of jobs the agent can simultaneously manage (1 – 512).<br/>This value is used during the agent's first initialization after an IPL to determine CSA usage. Refer to CSA Storage Allocation on CSA Storage Allocation to determine the impact of this parameter.After initialization, the maximum process count allowed will be limited by the initial allocation.<br/>PROCESS=0 can be used to prevent jobs from starting, similar to setting the machine to LIMITED.<br/>PROCESS=RESET will cause the agent to reset the process count to the value it had before PROCESS=0 was used.|
+|PROCESS|030|A number defining the maximum number of jobs the agent can simultaneously manage (1 – 512).<br/>This value is used during the agent's first initialization after an IPL to determine CSA usage. Refer to [CSA storage allocation](advanced-features/csa-storage.md) to determine the impact of this parameter. After initialization, the maximum process count allowed will be limited by the initial allocation.<br/>The operator command `F lsamname,PROCESS=0` can be used to prevent jobs from starting, similar to setting the machine to LIMITED. PROCESS=0 in XPSPRMxx is ignored.<br/>PROCESS=RESET will cause the agent to reset the process count to the value it had before PROCESS=0 was used.|
 |RECOVERY|PROMPT|Determines the agent's behavior during recovery from a system failure.<br/>Upon reactivation, the agent searches the RECLOG for jobs that were running at the time the system went down.<br/>If any are found, the operator may be prompted or the agent automatically sends termination messages to the SMANetCom.<br/>If prompted, the operator may select to ignore executing job terminations (for instance, if they were already terminated by the Scheduler and restarts are waiting).<br/>Valid values are PROMPT and AUTO.|
 |RESTORE-COND-CODES|YES|Determines whether captured condition codes are restored to the steps that a restart skips.<br/><br/>The agent captures the condition code and abend code of every step on every run. That capture is unconditional and is not controlled by this parameter. This parameter determines only what is done with the captured values when the job is restarted.<br/><br/>If YES, the agent restores the captured codes to the skipped steps, so that backward references in `COND=` and `IF/THEN/ELSE` logic evaluate as though the full job had run.<br/><br/>Setting this parameter to "NO" will leave the skipped steps in "not run" status.|
-|SETQUES|Automatic calculations using PROCESS=|Raises the default queue limits. Refer to CSA Storage Allocation prior to setting these values.<br/>Extended CSA (ECSA) is consumed in proportion to these values.<br/>Valid queues include: (JOB=nnn [;MSG=nnn] [;DSN=nnn] [;WTO=nnn] [;EVT=nnn]). Separate the operands with semicolons (`;`).<br/><br/>SETQUES can only raise a limit. The defaults are JOB=4×PROCESS, MSG=128×PROCESS, DSN=16×PROCESS, WTO=16×PROCESS, and EVT=240. A value lower than the default is ignored.<br/><br/>Note: These must be defined in the XPSPARMxx since they are not dynamic. The queues are sized only when the agent control block is first built, and the MODIFY command rejects SETQUES= with message XPS024E.|
+|SETQUES|Automatic calculations using PROCESS=|Raises the default queue limits. Refer to CSA Storage Allocation prior to setting these values.<br/>Extended CSA (ECSA) is consumed in proportion to these values.<br/>Valid queues include: (JOB=nnn [;MSG=nnn] [;DSN=nnn] [;WTO=nnn] [;EVT=nnn]). Separate the operands with semicolons (`;`).<br/><br/>SETQUES can only raise a limit. The default for each of the JOB, MSG, DSN, and WTO queues is the larger of its size at PROCESS=30 (JOB=120, MSG=3840, DSN=480, WTO=480) and a size calculated from PROCESS (JOB=4×PROCESS, MSG=64×PROCESS, DSN=16×PROCESS, WTO=16×PROCESS). The EVT default is 240. A value lower than the default is ignored.<br/><br/>Note: These must be defined in XPSPRMxx since they are not dynamic. The queues are sized only when the agent control block is first built, and the MODIFY command rejects SETQUES= with message XPS024E.|
 |SPINOFF|Y|Determines if the agent automatically spins off a new LSAM LOG dataset each day at midnight.<br/>If set to N, a SPINLOG command (F lsamname,SPINLOG) should be scheduled each day to ensure the log does not exceed allocated space.<br/>If set to Y, the agent automatically manages the log.<br/>Valid values are Y (yes) and N (no).|
 |SYSPLEX|N|Determines if the agent is running in a SYSPLEX environment.<br/>If Y, the XPSPLEX task is automatically started when the agent is started.<br/>Valid values are Y (yes) and N (no).|
 |XPSPLEX|XPSPLEX|The name of the started task PROC for SYSPLEX communication.|
@@ -326,7 +326,7 @@ NOPROMPT                        /* DO NOT PROMPT OPERATOR          */
 REC (PERM)                      /* TYPE 17 PERM RECORDS ONLY       */ 
 MAXDORM (3000)                  /* WRITE IDLE BUFFER AFTER 30 MIN  */ 
 STATUS (010000)                 /* WRITE SMF STATS AFTER 1 HOUR    */
-JWT (0400)                      /* 522 AFTER 30 MINUTES            */ 
+JWT (0400)                      /* 522 AFTER 4 HOURS               */ 
 SID (SYS1) 
 LISTDSN                         /* LIST DATA SET STATUS AT IPL     */ 
 SYS (NOTYPE (16,18:19,66:69) , EXITS (IEFU83, IEFU84, IEFUJV, IEFUSI),
