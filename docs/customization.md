@@ -53,6 +53,14 @@ During Installation Verification Procedures (IVP), several DD statements are use
 
 The **XPSPARMS** DD statement, if present, specifies the library containing the XPSPARM members. If it is not present, the agent will read the parms from the system PARMLIB. If the XPSPARMS DD statement includes a member name that begins with XPSPRM, that member will be used to initialize the agent configuration. A member name that does not begin with XPSPRM is ignored. If the statement or the member is not included, that agent will default to member XPSPRM00. (An agent started with a non-default XPSID will use member XPSPRM0x, where **x** is the XPSID.)
 
+The optional **TCPXLBIN** DD statement specifies a dataset of ASCII and EBCDIC translation tables, for example `//TCPXLBIN DD DISP=SHR,DSN=your.translat.table`. The agent reads it in the components that communicate with OpCon, submit jobs, and serve job output (JORS), when each component starts. The dataset must meet the following requirements:
+
+- The record length (LRECL) is 256
+- The first record begins with the text `*TCP/IP translate tables`
+- The second record is the ASCII-to-EBCDIC table, and the third record is the EBCDIC-to-ASCII table
+
+If the TCPXLBIN DD statement is not present, or the dataset does not meet these requirements, the agent uses its built-in tables, which translate between code pages 819 and 1047. For the tables used by the SMAFT server and agent, refer to [Translation tables in SMAFT server and agent](reference/translation-tables.md).
+
 Next, you should review your installation agent run-time options in XPSPRM00.
 
 The XPSPRM00 member that the installation creates in INSTLIB sets MACHINEID and contains a commented-out line for most of the other parameters. The agent uses the built-in default for any parameter that is not specified, so apart from MACHINEID a new installation runs with the defaults shown in [Run-time parameters](#run-time-parameters). To override a default, uncomment that parameter's line and change its value. Uncomment only the parameters you need to change.
@@ -133,7 +141,7 @@ The optional *@systemname* prefix can be used to filter the input records. Any r
 |LSAM|Y|In a Sysplex environment, determines which agent is running as the primary LSAM.<ul><li>This parameter has no affect if SYSPLEX=N is coded. For information on the SYSPLEX parameter, refer to SYSPLEX.</li><li>Valid values are Y (yes), N (no) or a system name.</li></ul>|
 |LOG-UNIT|*Blank*|Specifies a generic or esoteric name for a group of DASD devices for LSAMLOG allocation.<br /><br />1 - 8 character name or blank.|
 |LOG-VOLUME|*Blank*|Specifies a specific volume serial for LSAMLOG allocation.<br/><br/>1 - 6 character name or blank.|
-|MACHINEID|*|Defines the name of the agent.<ul><li>If set to an asterisk (*), the agent uses the system name from SYSNAME.</li></ul>The name may be up to 8 characters long and must match the name entered for the Machine in the SMA Opcon Enterprise Manager.|
+|MACHINEID|*|Defines the name of the agent.<ul><li>If set to an asterisk (*), the agent uses the system name from SYSNAME.</li></ul>The name may be up to 8 characters long and must match the name entered for the Machine in the SMA Opcon Enterprise Manager.<br/>Valid characters are A through Z, 0 through 9, `#`, `$`, and `@`. The agent translates the value to uppercase.|
 |MSGCLASS|A|Defines the MSGCLASS allocated to dynamic REXX tasks.<br/>The class is one character, A through Z or 0 through 9, and must be a valid output class specified at JES initialization.|
 |MLWTO|YES|Determines if the agent should process minor lines of multi-line console messages.<br/>Valid values are YES and NO.|
 |OVERRIDE-DD|TEMPJCL|The name of a DD statement in the agent JCL to use as the default override DD, if one is not specified in the job definition.<br/>A blank value means that there is no default.|
@@ -171,6 +179,8 @@ The optional *@systemname* prefix can be used to filter the input records. Any r
 |RESDSNACT|SCRATCH|Action to take when a dataset to be created is already cataloged during a restart.<br/>Valid values include:<ul><li>NONE: Do nothing.</li><li>SCRATCH: Scratch the dataset.</li><li>REUSE: Convert DISP=NEW to DISP=OLD to reuse the existing allocation.</li></ul>|
 |AUTOSTEP|YES|Automatic restart step selection. As the job runs, the agent evaluates each completed step and records the nearest step from which the job can safely be restarted, so that a restart does not require an operator to work out the restart point. The recorded step is reset to null when the job ends normally.<br/>Valid values include:<ul><li>YES: Select and record the nearest recoverable restart step as the job runs - reset to null if good EOJ.</li><li>NO: Do not select a restart step automatically. The restart step must be supplied with the restart request.</li></ul>|
 |XPRLIST|00|Two-character suffix for the XPRLSTxx member to load as the dataset cleanup filter table. Refer to [Dataset Cleanup Filter Table](advanced-features/xprlist.md) for filter entry syntax, wildcard patterns, and operator commands.|
+
+The agent accepts the `PROTOCOL`, `STEPMSGS`, and `JOB-CARD-RESTART` keywords but ignores them; they have no effect. If a keyword is not recognized, the agent issues message [XPS024A](machine-messages.md), ignores the keyword, and continues with the next parameter.
 
 :::note
 The agent reads the XPSPRMxx member when it builds its control blocks: at the first start after an IPL, and at the restart that follows a RESET=S command. The member is also read when you enter `F lsamname,XPSPARM=xx`. A normal stop and start of the agent does not re-read the member. Changes to Parameters after IPL should be done using the operator command [F lsamname,parm=option]. If the parameter change is to be permanent, it should also be made to XPSPRMxx so it is not rolled back at the next IPL.

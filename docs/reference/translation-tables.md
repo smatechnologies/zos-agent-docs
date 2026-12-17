@@ -28,3 +28,19 @@ The search order used to access this configuration file is as follows. The searc
 4. If no table is found, the server and agent use a hard coded default table that is identical to the STANDARD member in the **SEZATCPX** data set.
 
 The dataset **must** be in the format created by the IBM CONVXLAT program. Only SBCS translations are supported.
+
+## Translation table members in INSTLIB
+
+INSTLIB contains the following translation table members. Each member holds two tables as rows of hexadecimal values: an ASCII-to-EBCDIC table, followed by an EBCDIC-to-ASCII table. Lines that begin with a semicolon (`;`) are comments.
+
+|Member|Translation|
+|--- |--- |
+|L12C1047|Latin-1: ASCII code page 819 and EBCDIC code page 1047|
+|L12CP273|Austria and Germany: ASCII code page 819 and EBCDIC code page 273/1141|
+|L12CP280|Italy: ASCII code page 819 and EBCDIC code page 280/1144|
+|L12CP284|Spain: ASCII code page 819 and EBCDIC code page 284/1145|
+|L12CP285|English (UK): ASCII code page 819 and EBCDIC code page 285/1146|
+|L12CP297|France: ASCII code page 819 and EBCDIC code page 297/1147|
+|L12CP924|Latin-9: ASCII code page 923 and EBCDIC code page 924|
+
+These members are text tables, not translate datasets. The SMAFT server and agent, and the z/OS Agent, accept a translate dataset only if its first record is `*TCP/IP translate tables`, so do not allocate one of these members directly to the TCPXLBIN DD statement. For the TCPXLBIN DD statement in the agent procedure, refer to [Agent options and JCL procedures](../customization.md#agent-options-and-jcl-procedures).

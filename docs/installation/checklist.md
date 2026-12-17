@@ -76,6 +76,9 @@ DATE:
         ||XPSWTOR||
         ||XPSTIMER|Alias GENERICP, LINKLST Resident|
         ||XPSJORS|Alias of XPSAGENT|
+        ||XPRXCRC|REXX function, used by the SMAFT programs|
+        ||XPRXEVT|REXX function|
+        ||XPRXFTCH|REXX function|
         |User proclib (named in the BUILDJOB panel)|OPCONxx|XPS390 Started Task(s)|
         ||IVPPROC1|IVP STC Tests|
         ||XPSAUDIT|IVP and Status|
