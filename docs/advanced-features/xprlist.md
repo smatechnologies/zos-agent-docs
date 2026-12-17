@@ -120,6 +120,15 @@ XPRLIST=00
 
 This causes the agent to load member `XPRLST00` from the XPSPARMS library. The default suffix is `00`, so the agent attempts to load `XPRLST00` when you do not specify the parameter. If you set the parameter to blanks, no filter table is loaded.
 
+The installation creates member `XPRLST00` in *hlq.mlq.*INSTLIB, the library that the shipped agent procedure allocates to the XPSPARMS DD. The member contains two Exclude entries:
+
+```text
+XDSN=SYS*
+XDSN=hlq*
+```
+
+Where `hlq` is the high-level qualifier you specify during installation. Because `*` is the last character of each pattern, these entries retain every dataset whose name begins with `SYS` or with the characters of the installation high-level qualifier, so the agent does not clean them up. Edit the member to add or remove entries.
+
 The agent loads the table only at the first agent start after an IPL. When you restart the agent without an IPL, the table already in CSA remains in use; to replace it, use `F lsamname,XPRLIST=xx`.
 
 ## Operator commands
