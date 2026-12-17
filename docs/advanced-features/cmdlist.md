@@ -14,7 +14,7 @@ OpCon **Command-type** events issue a z/OS operator command via the LSAM's inter
 
 ## Where to Get It
 
-`CMDLIST` is a sample exec, `cmdlist.rexx`. It is not an installed module and is not included in the installation package. Copy `cmdlist.rexx` into a library that is concatenated to the LSAM's `SYSEXEC` DD (the same library used for any other dynamic REXX event — typically `OPCON.`*ver*`.INSTLIB` or a customer-owned exec library).
+`CMDLIST` is a sample exec, `cmdlist.rexx`. It is not an installed module and is not included in the installation package. Copy `cmdlist.rexx` into a library that is concatenated to the agent's `SYSEXEC` DD (the same library used for any other dynamic REXX event — typically `OPCON.`*ver*`.INSTLIB` or a customer-owned exec library).
 
 :::note
 The exec must be named `CMDLIST` (or whatever name you choose to invoke from OpCon). REXX names are case-insensitive on z/OS.
