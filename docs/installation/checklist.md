@@ -27,7 +27,7 @@ DATE:
     6. ____ Stage2 JCL reviewed for installation standards
     7. ____ Stage2 JCL ran successfully
     8. ____ OPCONxx Proc checked for proper standards, naming conventions and syntax
-    9. ____ RECLOG GDG Defined and Initialized.
+    9. ____ LSAMLOG GDG (allocated to the RECLOG DD in the OPCONxx proc) defined and initialized by STAGE1.
 2. **COMMUNICATIONS SETUP**:
     1. ____ PING to SAM IP Addr: ______________________________________ using TSO "PING" command. Ensure IP address is accessible before starting installation testing.
 3. **AGENT PARAMETERS**:
@@ -41,18 +41,18 @@ DATE:
 
         - Review the remaining parameters as needed
 
-4. **FILES and PLACEMENTS**: (XPS390 libraries created by "XPS390 Allocate.jcl" file from Setup):
+4. **FILES and PLACEMENTS**: (libraries created by the STAGE1 job):
     1. ____ Review library and file placement
     2. ____ Review for proper APF authorization and access.
 
         |Library|Member|Requirements|
         |--- |--- |--- |
-        |OPCON.V210004.LINKLIB|XPSFETCH|APF Auth Required|
+        |OPCON.V230101.LINKLIB|XPSFETCH|APF Auth Required|
         ||XPSASCRE|APF Auth Required, LINKLST Resident|
         ||XPSCOMM|APF Auth Required|
         ||XPSPARM|APF Auth Required|
         ||XPSUBMIT|APF Auth Required|
-        ||XPSAUDIT|APF Auth Required|
+        ||XPSAUDIT|APF Auth Required, LINKLST Resident|
         ||XPSLOGQ|APF Auth Required|
         ||XPSPLEX|APF Auth Required|
         ||XPSTATUS|APF Auth Required|
@@ -69,14 +69,14 @@ DATE:
         ||XPSSUPV|APF Auth Required|
         ||XPRLIST|APF Auth Required|
         ||XPRSTEP|Substituted as PGM= for steps skipped on restart|
-        ||XPSTRACK||
-        ||XPSSUPP||
+        ||XPSTRACK|APF Auth Required|
+        ||XPSSUPP|APF Auth Required|
         ||XPSUPDTE||
         ||XPSWTO||
         ||XPSWTOR||
-        ||XPSTIMER|Alias GENERICP|
+        ||XPSTIMER|Alias GENERICP, LINKLST Resident|
         ||XPSJORS|Alias of XPSAGENT|
-        |SYS1.PROCLIB|OPCONxx|XPS390 Started Task(s)|
+        |User proclib (named in the BUILDJOB panel)|OPCONxx|XPS390 Started Task(s)|
         ||IVPPROC1|IVP STC Tests|
         ||XPSAUDIT|IVP and Status|
         ||XPSPLEX|Sysplex Communications Task|
@@ -111,6 +111,6 @@ DATE:
 9. **Configure SMAFT procedures** *(Optional)*:
     1. ____ Confirm or update the default port number in the XPFTSRVR proc. This is the listening port for SMA file transfers.
     2. ____ The SMAFT programs are compiled Rexx, and require either the IBM Rexx Library for z/OS or the IBM Rexx Alternate Library for z/OS. If necessary, the alternate library can be installed from the files obtained from IBM at:
-    3. ____ [http://www-1.ibm.com/support/docview.wss?rs=960&uid=swg24006107](http://www-1.ibm.com/support/docview.wss?rs=960&uid=swg24006107), or from MAKEALT_ZOS.ZIP, which should have been provided with the z/OS Agent installation files.
+    3. ____ [http://www-1.ibm.com/support/docview.wss?rs=960&uid=swg24006107](http://www-1.ibm.com/support/docview.wss?rs=960&uid=swg24006107).
 10. **IMPORT IVP SCHEDULE**:
     1. Import IVPMVS1 schedule using ImPex.exe - for methodology, refer to [Importing IVP Schedule Job Definitions](verifying.md#importing-ivp-schedule-job-definitions).
