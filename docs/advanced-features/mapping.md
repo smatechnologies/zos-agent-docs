@@ -84,7 +84,7 @@ Similarly, the event token will be the first of
 
 1. The value from XPxTOKEN
 1. The value from XPSTOKEN
-1. The EVTPASS value from the XPSPARM file. 
+1. The EVENTPASS value from the XPSPRMxx member.
  
  
 With multiple agent instances, you may want to use generic FIELD profiles to allow user access

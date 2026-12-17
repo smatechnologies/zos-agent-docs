@@ -59,7 +59,7 @@ Filter patterns support two wildcard characters:
 | Wildcard | Behavior |
 |----------|----------|
 | `*` | Matches zero or more characters within a dataset qualifier (up to a `.` or end of name). When `*` is the **last character** in the pattern, it matches everything to the end of the dataset name. |
-| `%` | Matches exactly **one** character, except `.` (dot). |
+| `%` | Matches one character other than `.` (dot). When `%` is the **last character** in the pattern, it matches exactly one character. When more pattern text follows `%`, the agent then searches forward within the same qualifier for that text, so a `%` in the middle of a pattern matches one or more characters, up to the next `.`. |
 
 :::tip Examples
 
@@ -67,14 +67,15 @@ Filter patterns support two wildcard characters:
 |---------|---------|----------------|
 | `PROD.*` | `PROD.DATA`, `PROD.BACKUP.FILE` | `PRODUCTION.DATA` |
 | `PROD.*.DATA` | `PROD.TEMP.DATA`, `PROD.XX.DATA` | `PROD.DATA`, `PROD.A.B.DATA` |
-| `PROD.D%TA` | `PROD.DATA`, `PROD.DXTA` | `PROD.DXXTA`, `PROD.D.TA` |
+| `PROD.D%TA` | `PROD.DATA`, `PROD.DXTA`, `PROD.DXXTA` | `PROD.DTA`, `PROD.D.TA` |
+| `PROD.DAT%` | `PROD.DATA`, `PROD.DAT1` | `PROD.DAT`, `PROD.DATA1` |
 | `TEST*` | `TEST`, `TESTING`, `TEST1` | (at end of pattern, matches all remaining characters) |
 
 :::
 
 ## XPRLSTxx member format
 
-The filter table is loaded from a member named `XPRLSTxx` in the XPSPARMS library, where `xx` is the two-character suffix specified by the `XPRLIST` parameter in XPSPRMxx.
+The filter table is loaded from a member named `XPRLSTxx` in the library allocated to the XPSPARMS DD of the agent JCL (or, when no XPSPARMS DD is allocated, the system logical parmlib concatenation), where `xx` is the two-character suffix specified by the `XPRLIST` parameter in XPSPRMxx.
 
 Each record is 80 bytes, fixed-length. The format is:
 
@@ -90,7 +91,7 @@ Where:
 | type | `DSN` or `VOL` | The type of filter entry. XPRLIST also accepts and stores `JOB=` entries, but the dataset cleanup checks use only `DSN=` and `VOL=` entries. |
 | pattern | up to 44 characters | The filter pattern, which may include `*` and `%` wildcards. |
 
-Lines beginning with `*`, `#`, or `;` are treated as comments and ignored.
+Lines beginning with `*`, `#`, or `;` are treated as comments and ignored. If any other record is not valid, the agent issues message XPR101E and does not change the filter table.
 
 :::tip Example XPRLSTxx member
 
@@ -183,9 +184,10 @@ XPSAUDIT checks only the first two characters of the parameter, so any value tha
 | Message | Description |
 |---------|-------------|
 | `XPS060A - No PCB Available -  Activate LSAM` | The agent has not been started. The filter table cannot be loaded without an active agent. |
-| `XPR101E - Invalid or missing parms` | An XPRLIST command was not recognized. Check the command syntax. |
-| `XPR102E - NO XPSPARMS DD OR MEMBER NOT FOUND` | The XPSPARMS DD is not present in the LSAM JCL, or the requested XPRLSTxx member does not exist. |
+| `XPR101E - Invalid or missing parms` | An XPRLIST command was not recognized, or a record in the XPRLSTxx member is not valid. The filter table is not changed. Check the command or record syntax. |
+| `XPR102E - NO XPSPARMS DD OR MEMBER NOT FOUND` | The requested XPRLSTxx member was not found in the XPSPARMS library or, when the agent JCL has no XPSPARMS DD, in the system logical parmlib concatenation. |
 | `XPR105I - FILTER TABLE UPDATED` | The filter table was successfully loaded or modified. |
+| `ENTRY ALREADY EXISTS` | An `XPRLIST,ADD` command specified an entry that is already in the filter table. The table is not changed. |
 | `XPR200I - No filter table` | An XPRLIST DISPLAY was requested, but no filter table has been loaded. |
 | `XPR200I - Filter table contents` | An XPRLIST DISPLAY was requested. The table entries follow this message. |
 | `XPR010I RETAIN dataset.name (volume)` | During dataset cleanup, a dataset matched the filter table and was retained. |

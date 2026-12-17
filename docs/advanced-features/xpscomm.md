@@ -118,14 +118,14 @@ The `$EVENT=` syntax looks up the named event in the agent's Event Table and bui
 // PARM='$EVENT=ADDJOB17'
 ```
 
-An optional comma-delimited data value may follow the event name. If the event definition's token value or message field contains `&TEXT`, the data value replaces it:
+An optional comma-delimited data value may follow the event name. If the event definition's token value or message field begins with `&TEXT`, the data value replaces that field:
 
 ```jcl
 //STEP01   EXEC PGM=XPSCOMM,
 // PARM='$EVENT=MYEVENT,substitution data here'
 ```
 
-The substitution data value can be up to 254 characters.
+The substitution data value can be up to 254 characters. Longer values are not truncated, and the resulting event text is not reliable.
 
 ## User messages
 
@@ -220,7 +220,7 @@ XPSCOMM runs in one of two modes depending on whether it is APF-authorized. The 
 |---|---|---|
 | Delivery | Written directly to the ECSA message queue | Issued as a WTO message that the agent intercepts |
 | Maximum length | 32,000 characters (the message buffer size) | 117 characters |
-| Over-length input | Truncated | Discarded |
+| Over-length input | `MSGIN` DD records and user messages are truncated; see [Character limits](#character-limits) | Discarded |
 | OpCon user ID and token | Sent with the event | Not sent |
 | User messages for OpCon jobs | Written to the job's Agent Feedback | Treated as an external job |
 | Event table Security ID override | Enforced through SURROGAT | Ignored |
@@ -238,26 +238,26 @@ The limit that applies depends on the input source, the authorization mode, and 
 | Input | Limit | Behavior when exceeded |
 |---|---|---|
 | `PARM=` | 100 characters | z/OS rejects the JCL |
-| `PARMDD=` | 32,000 characters, the size of the message buffer | Truncated |
+| `PARMDD=` | 32,000 characters, the size of the message buffer, including the appended OpCon user ID and token | Not truncated; keep the value within the limit |
 | `MSGIN` DD record | 31,900 characters | Truncated |
-| `$EVENT=` substitution data | 254 characters | Truncated |
-| MSGIN event, authorized | 32,000 characters, including the appended OpCon user ID and token | Truncated |
+| `$EVENT=` substitution data | 254 characters | Not truncated; the event text is not reliable |
+| MSGIN event, authorized | 32,000 characters, including the appended OpCon user ID and token | `MSGIN` DD records are truncated at 31,900 characters; parm input is not truncated |
 | MSGIN event, unauthorized | 117 characters | Discarded |
 | User message, OpCon job | 4000 characters | Truncated |
 | User message, external job, unauthorized | 117 characters total, including the `$CONSOLE:DISPLAY` prefix and the `,SYSTEM` suffix | Discarded |
-| User message, external job, authorized | Not subject to the 117-character limit; the message is added to the agent's ECSA message queue, and `,MESSAGE` is appended after the `,SYSTEM` suffix | Not applicable |
+| User message, external job, authorized | 4000 characters of message text; the message is added to the agent's ECSA message queue, and `,MESSAGE` is appended after the `,SYSTEM` suffix | Truncated |
 
 The 4000-character limit for a user message on an OpCon job matches the size of the OpCon Agent Feedback value, so the full message is preserved.
 
 The **Job Status Description** Agent Feedback value carries the message text in full, but the job's exit description holds only the first 20 characters. Keep a user message to 20 characters or fewer if you need the text to appear in the exit description as well.
 
 :::note
-The external job limit of 117 characters applies only to unauthorized runs, and it covers the whole `$CONSOLE:DISPLAY` string. The prefix consumes 20 characters plus the lengths of the machine name, job name, and user ID, and the suffix consumes 7 more. With eight-character names throughout, the usable message text is 66 characters. An authorized run sends the message through the ECSA message queue instead of a WTO, so this limit does not apply.
+The external job limit of 117 characters applies only to unauthorized runs, and it covers the whole `$CONSOLE:DISPLAY` string. The prefix consumes 20 characters plus the lengths of the machine name, job name, and user ID, and the suffix consumes 7 more. With eight-character names throughout, the usable message text is 66 characters. An authorized run sends the message through the ECSA message queue instead of a WTO, so this limit does not apply; the 4000-character message text limit applies instead.
 :::
 
 ## When the agent is not active
 
-If the agent is not active, XPSCOMM cannot locate the agent control block. It falls back to WTO delivery, and because no agent is listening, the input is not sent to OpCon. XPSCOMM still ends with return code 0 and issues message XPS052I.
+If the agent is not active, XPSCOMM cannot locate the agent control block. It falls back to WTO delivery, and because no agent is listening, the input is not sent to OpCon. XPSCOMM still ends with return code 0 and issues message XPS052I. A `$EVENT=` reference is the exception: because the Event Table cannot be located, XPSCOMM issues message XPS065E and ends with return code 8.
 
 :::caution
 A successful return code does not confirm that OpCon received the input. Verify that the agent is active before relying on XPSCOMM in a critical job step.
@@ -276,7 +276,7 @@ If a `$EVENT=` reference resolves to an event with a Security ID override, XPSCO
 - *override-userid*`.SUBMIT` in the SURROGAT class
 - *override-userid*`.OPCON` in the SURROGAT class
 
-If authorization fails, message XPS051W is issued and the override is ignored — the event is sent with the calling user's own identity. This check is only performed when running authorized; in unauthorized mode the override is always silently ignored.
+If authorization fails, message XPS051W is issued and the override is ignored — the event is sent with the calling user's own identity. The SURROGAT check is only performed when running authorized; in unauthorized mode the override is always ignored, and message XPS051W is issued.
 
 >For backward compatibility, READ access is assumed for *override*`.OPCON` if the profile is not defined.
 

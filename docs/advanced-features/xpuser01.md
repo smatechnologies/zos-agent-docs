@@ -12,7 +12,7 @@ tags:
 
 ## What is it?
 
-XPUSER01 is a user-written exit that the z/OS Agent calls for every JCL record during job submission. It lets you inspect, modify, insert, or cancel JCL records before they reach the z/OS internal reader.
+XPUSER01 is a user-written exit that the z/OS Agent calls for every JCL record during job submission. It lets you inspect JCL records and insert additional JCL records before they reach the z/OS internal reader.
 
 The exit is optional. If the XPUSER01 load module is not found in the agent STEPLIB or LINKLIST, submission proceeds normally without the exit.
 
@@ -21,9 +21,7 @@ The exit is optional. If the XPUSER01 load module is not found in the agent STEP
 During job submission, the agent reads JCL from the source library and streams it to the internal reader one record at a time. For each 80-byte JCL record, the agent calls XPUSER01 (if present) before writing the record. This gives the exit a chance to:
 
 - Examine the JCL record and the job's scheduling metadata
-- Modify the JCL record in place
 - Insert an additional JCL record after the current one
-- Cancel the entire job submission
 
 The agent loads the exit the first time it is called and keeps it loaded for subsequent records and submissions. The exit is deleted only when you reset it with `F LSAM,REPUSER1` or when it abends.
 
@@ -54,15 +52,10 @@ Set the return code in R15 before returning.
 | RC | Action |
 |----|--------|
 | 0 | **Continue** — The original JCL record is written to the internal reader unchanged. |
-| 4 | **Use altered buffer** — The exit has modified the 80-byte JCL buffer in place. The agent writes the modified buffer instead of the original. |
+| 4 | **Treated as RC 0** — The original JCL record is written to the internal reader unchanged. Changes the exit makes to the JCL buffer are not used. |
 | 8 | **Insert record** — The original JCL record is written first, then the contents of the JCL buffer (as modified by the exit) are written as an additional record. Use this to insert JCL cards after the current record. |
-| 12 | **Cancel submission** — The agent aborts submission of this job. A `/*DEL` purge card is written to the internal reader. |
 
-Any return code other than 0, 4, 8, or 12 is treated as an error. The agent issues message `XPS801E` and forces RC=12 (cancel).
-
-:::warning
-RC=12 writes a `/*DEL` card to the internal reader to purge the job. If the first JOB card has already been accepted by JES, the purge may not take effect and results can be unpredictable. If you need to guarantee the job fails after partial submission, insert an invalid JCL record (RC=8) instead of cancelling (RC=12).
-:::
+Any other return code, including 12, is treated as an error. The agent issues message `XPS801E - Invalid Return Code From User Exit` and processes the record as RC 8: the original JCL record is written, followed by the contents of the JCL buffer. A return code from the exit does not cancel the job submission.
 
 ## Programming considerations
 
@@ -92,7 +85,7 @@ The agent establishes an ESTAE recovery environment before calling the exit. If 
 
 - The agent issues message `XPS801E - Abend in User Exit - Submission Aborted`
 - The exit is deactivated for subsequent submissions
-- The current job submission is aborted
+- No further JCL records for the current job are written; the records already written to the internal reader are passed to JES
 
 ### Resetting the exit
 
@@ -125,7 +118,7 @@ For the complete field map, refer to the `@XPJOBQ` DSECT in `hlevel.midlevel.MAC
 
 ## Example
 
-The sample XPUSER01 in `hlevel.midlevel.INSTLIB` demonstrates a simple use case: intercepting job `IVPJOB01` and altering its name to `IVPJOBX1`.
+The sample XPUSER01 in `hlevel.midlevel.INSTLIB` intercepts the JOB card of job `IVPJOB01`, changes the job name in the JCL buffer to `IVPJOBX1`, and returns RC 4. Because RC 4 is treated as RC 0, the agent writes the original JOB card and the job is submitted as `IVPJOB01`.
 
 ```hlasm
 *        Trigger on a specific job name in the JCL JOB card
@@ -135,7 +128,7 @@ The sample XPUSER01 in `hlevel.midlevel.INSTLIB` demonstrates a simple use case:
          MVC   TESTWTO+12(35),0(R7)   Display JCL record (debugging)
          WTO   MF=(E,TESTWTO)
          MVI   8(R7),C'X'             Change IVPJOB01 to IVPJOBX1
-         B     RETURN4                Tell LSAM to use altered buffer
+         B     RETURN4                Set RC=4
 ```
 
 :::tip
@@ -148,7 +141,6 @@ Use WTO messages during development to trace which JCL records the exit sees. Re
 |---------|-------------|
 | `XPS801I - Submit Exit XPUSER01 Active` | The exit was found and loaded successfully. |
 | `XPS801I - User Exit XPUSER01 Reset` | The exit was reset via operator command or internal recovery. |
-| `XPS801A - jobname Submission Cancelled by User Exit` | The exit returned RC=12, cancelling submission. |
-| `XPS801E - Abend in User Exit - Submission Aborted` | The exit abended. It is deactivated and submission is aborted. |
+| `XPS801E - Abend in User Exit - Submission Aborted` | The exit abended. It is deactivated, and no further JCL records for the current job are written. |
 | `XPS801E - Load Failed For XPUSER01` | BLDL succeeded but LOAD failed. Check STEPLIB. |
-| `XPS801E - Invalid Return Code From User Exit` | The exit returned a value other than 0, 4, 8, or 12. The agent treats it as RC 12 and cancels the submission. |
+| `XPS801E - Invalid Return Code From User Exit` | The exit returned a value other than 0, 4, or 8 (including 12). The agent processes the record as RC 8. |

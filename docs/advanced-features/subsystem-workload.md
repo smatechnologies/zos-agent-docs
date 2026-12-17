@@ -58,5 +58,6 @@ These are scope decisions rather than defects. Where a requirement in this area 
 ## See also
 
 - [Capturing operator command output with CMDLIST](cmdlist.md) — retrieving the response to a subsystem command
-- [Message trigger and WTO support](xpswto.md) — driving schedules from console messages
+- [WTO table administration](ispf.md#wto-table-administration) — driving schedules from console messages
+- [XPSWTO](xpswto.md) — issuing console messages from a job step
 - [Restarting jobs](restarting-jobs.md) — restart support for subsystem batch work

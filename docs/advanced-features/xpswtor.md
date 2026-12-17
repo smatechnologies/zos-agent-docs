@@ -13,7 +13,7 @@ tags:
 
 ## What is it?
 
-XPSWTOR is a utility that issues a WTOR (Write To Operator with Reply) and waits for an operator response. The reply is validated against a list of acceptable characters, and the character's position in the list determines the return code. Use XPSWTOR to add operator-controlled decision points in JCL via COND= or IF/THEN/ELSE testing.
+XPSWTOR is a utility that issues a WTOR (Write To Operator with Reply) and waits for an operator response. The reply is validated against a fixed list of acceptable characters (`U`, `N`, and `Y`), and the character's position in the list determines the return code. Use XPSWTOR to add operator-controlled decision points in JCL via COND= or IF/THEN/ELSE testing.
 
 ## Invocation
 
@@ -34,9 +34,9 @@ If no PARM is provided, XPSWTOR issues the default message:
 4. If the reply is not in the list, the message `Invalid Reply` is issued and the WTOR is redisplayed.
 5. Once a valid reply is entered, XPSWTOR exits with a return code equal to the 0-based position of the reply character in the list.
 
-## Default reply list
+## Reply list
 
-The default acceptable replies are `U`, `N`, `Y`, producing the following return codes:
+The acceptable replies are `U`, `N`, and `Y`. The PARM sets only the message text; the reply list cannot be changed. The replies produce the following return codes:
 
 | Reply | Return Code | Meaning (default) |
 |-------|-------------|-------------------|

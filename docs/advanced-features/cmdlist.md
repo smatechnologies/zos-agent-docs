@@ -14,19 +14,19 @@ OpCon **Command-type** events issue a z/OS operator command via the LSAM's inter
 
 ## Where to Get It
 
-`CMDLIST` ships as a sample, not as an installed module. Copy [`samples/cmdlist.rexx`](https://github.com/smatechnologies/Agent-zOS/blob/master/samples/cmdlist.rexx) from the LSAM source distribution into a library that is concatenated to the LSAM's `SYSEXEC` DD (the same library used for any other dynamic REXX event — typically `OPCON.`*ver*`.INSTLIB` or a customer-owned exec library).
+`CMDLIST` is a sample exec, `cmdlist.rexx`. It is not an installed module and is not included in the installation package. Copy `cmdlist.rexx` into a library that is concatenated to the LSAM's `SYSEXEC` DD (the same library used for any other dynamic REXX event — typically `OPCON.`*ver*`.INSTLIB` or a customer-owned exec library).
 
 :::note
 The exec must be named `CMDLIST` (or whatever name you choose to invoke from OpCon). REXX names are case-insensitive on z/OS.
 :::
 
 :::note
-If your LSAM release package does not include a `samples` directory, contact Continuous support to obtain `cmdlist.rexx`.
+To obtain `cmdlist.rexx`, contact Continuous support.
 :::
 
 ## How It Works
 
-`CMDLIST` is 51 lines of REXX:
+`CMDLIST` is a short REXX exec that does the following:
 
 1. Activates an Extended MCS console for the REXX session via `console activate`.
 2. Sets a console profile that suppresses solicited/unsolicited display routing (`consprof soldisplay(no) unsoldisplay(no)`) so responses come back through the message queue, not the operator console.

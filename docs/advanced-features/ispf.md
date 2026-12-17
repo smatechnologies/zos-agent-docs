@@ -143,7 +143,7 @@ Command ==>                                                   Scroll ==> CSR
 ******************************* Bottom of data ********************************
 ```
 
-In the expanded format, the T-Time represents the Trigger time if this resource has already triggered and is awaiting a job to reference it. The R-Time is the last time a job referenced this entry. The Gens represents the number of generations left to trigger and the original number of generations requested.
+In the expanded format, **Last Triggered** shows the trigger time if this resource has already triggered and is awaiting a job to reference it. **Last Referenced** shows the last time a job referenced this entry. The Gens represents the number of generations left to trigger and the original number of generations requested.
 
 If an "ACTIVE" resource trigger is defined, the Event Key contains the event name and Event Cmd displays the constructed MSGIN record that is passed to SAM when this trigger occurs.
 
@@ -198,7 +198,7 @@ Command ==>                                                   Scroll ==> PAGE
 ```
 
 :::note
->Each entry in the message table must have a unique combination of Resource name, Message key, generation count, jobname, and system. Avoid creating an ACTIVE entry that duplicates a PASSIVE entry (i.e., a message prerun on a job definition).
+>Each entry in the message table must have a unique combination of Resource name, Message key, message offset, generation count, jobname, and system. Avoid creating an ACTIVE entry that duplicates a PASSIVE entry (i.e., a message prerun on a job definition).
 :::
 
 ### Automated response feature
@@ -323,7 +323,7 @@ $JOB:ADD,CURRENT,SYSProd,IVPJOB09,ONRequest,TSOID01,*password*
 
 The "Security" field identifies a z/OS userid to use on the triggered event, in place of the triggering userid. See [Mapping users to OpCon user and token](mapping.md) section for details about defining OpCon userids and external event tokens for each user. Userid overrides are applied before OpCon custom field lookups.
 
- The Schedule Date accepts any eight character value. 
+ The Schedule Date accepts blank or one of the date keywords CURRENT, NEXT, LATEST, or EARLIEST. 
 
 >If an event with a userid override is triggered with **$EVENT=*event*** from XPSCOMM, the override will be ignored unless the triggering user is authorized.  The user must have READ permission to either the ***override*.SUBMIT** or ***override*.OPCON** profile in the SURROGATE SAF class.  
 >>For backward compatibility, READ access is assumed for ***override*.OPCON** if the profile is not defined.
@@ -343,9 +343,9 @@ values are allowed:
     If the message field for one of these events is equal to **&TEXT**, it will be replaced by information about the triggering event:
   - DSN triggers will display 
 
-    **MachineID&#124;Jobname&#124;Action&#124;Dataset.name** 
+    **MachineID&#124;Jobname&#124;DSNx&#124;Dataset.name&#124;Resource** 
 
-    *Action* is the first character of the dataset trigger action
+    *x* is the triggering condition, using the same codes as $CONSOLE
 
   - WTO triggers will display the message text
 - $JOB:ADD

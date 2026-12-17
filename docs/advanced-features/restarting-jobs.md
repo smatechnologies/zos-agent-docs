@@ -15,8 +15,6 @@ tags:
 
 How to enable an OpCon-driven restart of an external z/OS job. By default, a direct restart of a Tracked or Queued job only re-reports the prior completion status. To get a real restart, convert the job type to **Batch** and import its JCL into an OpCon library using the procedure on this page.
 
-A direct restart of a Tracked or Queued job only re-reports the prior completion status. To enable a real restart from OpCon, convert the job type to **Batch** and import its JCL using the procedure below.
-
 Some features of OpCon automated restarts are limited when jobs are restarted by external submission:
 
 - GDG regression option "Absolute" will be converted to "Catalogue Resync"
