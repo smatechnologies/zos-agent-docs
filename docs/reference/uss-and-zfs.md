@@ -43,7 +43,7 @@ Two routes are available. Both use job types the agent already supports.
 Points to plan for:
 
 - **Allocate STDOUT and STDERR.** If they are not allocated, the command's output is discarded. Allocating them to SYSOUT makes the output retrievable through JORS with the rest of the job's output.
-- **The exit status becomes the step return code**, so the usual batch failure criteria apply — including the `JOBRC` parameter, which selects whether the job's status is taken from the highest or the last step return code.
+- **The exit status becomes the step return code**, so the usual batch failure criteria apply — including the `JOBRC` parameter, which selects whether the job's status is taken from the highest step return code, the last step return code, or the `JOBRC` setting on the JOB card.
 - `STDIN` can be allocated the same way when the script expects input.
 
 ### OSHELL from a REXX job

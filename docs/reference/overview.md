@@ -17,7 +17,7 @@ The Reference section consolidates technical reference material you turn to when
 
 ## In this section
 
-- [SAF resources](./saf-resources.md) — consolidated reference for the SAF resource checks the agent performs (SURROGAT, FACILITY, DATASET, EXTRACT).
+- [SAF resources](./saf-resources.md) — consolidated reference for the SAF resource checks the agent performs (SURROGAT, FACILITY, DATASET, STARTED, EXTRACT).
 - [Multiple agents](./multiple-lsams.md) — guidance for running more than one z/OS Agent instance on the same z/OS system.
 - [Standalone file transfer](./standalone-file-transfer.md) — run the SMAFT agent as a standalone job step, including JCL and keyword reference.
 - [Dynamic JCL Facility](./djf.md) — DJF variable substitution, conditional statements, and statement syntax.

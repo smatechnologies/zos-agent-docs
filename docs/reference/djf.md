@@ -39,7 +39,7 @@ The following built-in variables are supported in DJF:
 |%CYY|Two digit current year|
 |%CMM|Two digit current month|
 |%CDD|Two digit current day of the month|
-|%CHHMMSSX|Eight digit current time as hours, minutes, seconds, tenths of seconds, and hundredths of seconds|
+|%CHHMMSSX|Eight digit current time as hours, minutes, and seconds, followed by 00. Fractions of a second are not included.|
 |%CHHMMSS|Six digit current time as hours, minutes, seconds|
 |%CHHMM|Four digital current time as hours, minutes|
 |%FREQ|The OpCon frequency of the current job instance|
@@ -49,15 +49,17 @@ The following built-in variables are supported in DJF:
 |%BLANK|A single blank|
 |%.|Concatenation. The token is removed, so the text on either side of it is joined.|
 
+The current date and time values (%CXC, %CYY, %CMM, %CDD, %CHHMMSSX, %CHHMMSS, %CHHMM, %JL, and %JS) are the date and time the agent received the job start request from OpCon.
+
 ### New DJF statements supporting variables
 
 #### --SET
 
 The --SET statement has three forms:
 
-- --SETJCLSCAN
+- --SET JCLSCAN
   - This form simply activates JCL scanning. It is not required if the job has any variables defined, or there are any other --SET statements.
-- --SETJCLSCAN=*@*
+- --SET JCLSCAN=*@*
   - Sets the character used in the JCL to identify the variables. This is primarily intended to allow the specification of the '@' character in the local character set.
   - If two different characters are supplied, then subsequent variable replacements will be performed in two passes, first searching for variables referenced by the second character, then with the first. (If the same character is listed twice, only a single pass will be performed.)
   - This option can also be set from the job definition. If the first entry in the JCL variables is \\\\JCLSCAN=*xy*\\\\, then the variables will be processed as if the JCL started with **--SET JCLSCAN=xy**. (This format requires two characters.)
@@ -66,7 +68,7 @@ The --SET statement has three forms:
   - The result is equivalent to the value that would have resulted from a job definition containing \\\\@*var*=*value\\\\*. (Note that the '@' prefix is added, so should not be included in the --SET. If the variable name begins with '@', DJF will attempt to replace it with any previously defined value.)
 - --SET var=*value1 + value2*
 - --SET var=*value1* - *value2*
-  - If *value1* is numeric, calculates the sum or difference between the values and assigns it to *var*.
+  - If *value1* is numeric, calculates the sum or difference between the values and assigns it to *var*. The result has the same number of digits as *value1*, padded with leading zeros.
 - --SET var=SUBSTR(string,start\[,length\[,pad\]\])
   - The string and start parameters are required, and the length and pad arguments are optional.
   - The parameters:
@@ -74,18 +76,17 @@ The --SET statement has three forms:
       - The input string, which may be empty.
     - start
       - Starting position in **string** to begin the result.
-      - Must be a positive whole number.
+      - Must be a positive whole number of one or two digits.
       - If **start**\>LENGTH(**string**), only pad characters will be returned.
     - length
       - The length of the output string.
-      - Must be a positive whole number.
-      - Defaults to the remaining part of **string** or 1, whichever is less.
-        - IOW, the smaller of LENGTH(**string**)-**start**+1 or 1.
+      - Must be a whole number of one or two digits.
+      - Defaults to the remaining part of **string**, LENGTH(**string**)-**start**+1. If **start**\>LENGTH(**string**), the default is 0.
     - pad
-      - character added to the end of the output string if the requested length is greater than.
+      - Character added to the end of the output string if the requested length is greater than the remaining part of **string**.
       - Defaults to space.
 - --SET var=DATE(string,offset)
-  - String is interpreted as a date in YYYYMMDD or YYMMDD format. The number of days in *offset* is added to *string* and the result returned in the same format. *Offset* can be signed.
+  - String is interpreted as a date in YYYYMMDD or YYMMDD format. A YYMMDD date is treated as 20YYMMDD. The number of days in *offset* is added to *string* and the result returned in the same format. *Offset* can be signed and has up to four digits.
 
 #### --GET
 
@@ -117,7 +118,7 @@ JCL based on logical tests.
         -   GE - Greater than or equal.
     -   If the operator and string2 are omitted, the result is true if
         string1 has the value TRUE.
-    -   --IF blocks can be nested up to 7 levels deep.
+    -   --IF blocks can be nested up to 8 levels deep.
 -   --ELSE
     -   Inside an --IF block toggles the statement include status.
     -   Outside an --IF block, ignored.
@@ -171,15 +172,23 @@ These statements do not directly affect the JCL that is submitted.
 
                         --SET var=value
 
-            -   If JCLSCAN=%%, this will invoke special processing:
-                -   Any spaces in the line will be removed, and the
-                    result will be quoted, so
+                -   If the line has `\\` in columns 2 and 3, the line is
+                    used as is, so a quoted value can contain spaces:
+
+                        \\var=many words with spaces\\
+
+                    is translated to
+
+                        --SET \\var=many words with spaces\\
+
+                -   Otherwise, spaces before the value are removed and
+                    the value ends at the first space after it, so
 
                         var = many words with spaces
 
-                    will be translated to
+                    is translated to
 
-                        --SET \\var=manywordswithspaces\\
+                        --SET var=many
 
         -   comment
             -   Single character.

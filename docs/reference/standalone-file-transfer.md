@@ -29,7 +29,7 @@ The SMAFT agent can be run in a job step, using the following JCL:
 
 | DD                  | Required? | Description                      |
 |---|---|---|
-| SYSEXEC             | Yes       | This must point to a library *containing* XPFTAGT, XPFTPARM, and XPRXCRC. In V4.03.02 and higher, the z/OS Agent installs these programs in *hlq.mlq.***INSTLIB**. |
+| SYSEXEC             | Yes       | This must point to a library *containing* XPFTAGT and XPFTPARM. In V4.03.02 and higher, the z/OS Agent installs these programs in *hlq.mlq.***INSTLIB**. The agent also calls the XPRXCRC load module, which is installed in *hlq.mlq.***LINKLIB**. If that library is not in the link list, add a STEPLIB DD for it. |
 | SYSTSIN             | Yes       | Must be DUMMY.                   |
 | SYSTSPRT            | Yes       | This file will contain any messages from the agent.         |
 | XPSIN               | Yes       | <ul><li>This file contains the instructions to the agent. Each line contains a keyword, followed by one or more space, and the value. Leading and trailing spaces will be removed.</li><li>Keywords are not case sensitive.</li><li>File and Auth values are case sensitive, others are not.</li><li>Refer to below for supported keywords.</li><li>A line whose first word is `*` is treated as a comment.</li></ul> |
