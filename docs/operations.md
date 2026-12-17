@@ -251,7 +251,7 @@ The z/OS SMAFT server is distributed as compiled REXX, and relies on services pr
 Sample JCL:
 
 ```jcl
-//SMAFT EXEC PGM=IKJEFT1B,PARM='XPFTSRVR **3110**'
+//SMAFT EXEC PGM=IKJEFT1B,PARM='XPFTSRVR 3110'
 //SYSTSIN DD DUMMY
 //SYSTSPRT DD SYSOUT=*
 //SYSEXEC DD DISP=SHR,DSN=OPCON.V4R03M01.INSTLIB
@@ -259,8 +259,38 @@ Sample JCL:
 ```
 
 1. The SMAFT server listening port must be supplied on the command line.
-2. Members XPFTSRVR and XPRXCRC must be in the SYSEXEC library.
+2. Member XPFTSRVR must be in the SYSEXEC library. The server also calls the XPRXCRC load module, which is installed in *hlq.mlq.*LINKLIB. If that library is not in the link list, add a STEPLIB DD for it.
 3. Security is determined using normal z/OS security server rules.
+
+The installation copies the XPFTSRVR procedure to your procedure library. The procedure passes the port through the PORT symbolic parameter, which defaults to 3110:
+
+```jcl
+//XPFTSRVR PROC PORT=3110
+// EXEC PGM=IKJEFT1B,PARM='XPFTSRVR &PORT'
+```
+
+### SMAFT server arguments
+
+The PARM contains the program name, the port, and an optional list of options that starts with an opening parenthesis:
+
+```jcl
+//SMAFT EXEC PGM=IKJEFT1B,PARM='XPFTSRVR 3110 (NOSTREAM'
+```
+
+| Argument | Required? | Description |
+|---|---|---|
+| port | Yes | The TCP/IP port on which the server listens for connections. The value must be a whole number. If the port is missing or is not a whole number, the server writes the message `Invalid port number:` followed by the value and ends with return code 12. |
+| NOSTREAM | No | By default, the server sends a text file as a stream of records, each followed by a record separator. With NOSTREAM, the server sends the file as records instead: fixed-length records when the RECFM of the source dataset is fixed, and variable-length records, each preceded by its length, otherwise. The server always sends binary transfers as records. |
+
+The server listens on an IPv6 socket. If the TCP/IP stack does not support IPv6, the server listens on an IPv4 socket. The `XPFTSRVR: Connection from` message shows an IPv6 address in brackets.
+
+If a TCP/IP error ends the server, it writes a message in the format `===> Error: RXSSRVnnnE text` and ends with return code `nnn`:
+
+| Return code | Meaning |
+|---|---|
+| 32  | The server cannot create the socket, bind it to the port, or listen on it. |
+| 36  | The server cannot set the socket mode or wait for network activity. |
+| 200 | The server cannot initialize the TCP/IP socket interface. |
 
 Stop the server with a z/OS cancel command.
 
@@ -280,7 +310,7 @@ Sample JCL:
 ```
 
 1. For File Transfer jobs scheduled through OpCon, the target SMAFT server name and port come from the OpCon job definition — XPSIN is left as `DUMMY`. To run the agent standalone (outside an OpCon schedule), populate XPSIN with `SERVER name:port` and the transfer keywords; see [Standalone file transfer](reference/standalone-file-transfer.md).
-2. Members XPFTAGT, XPFTPARM and XPRXCRC must be in the SYSEXEC library.
+2. Members XPFTAGT and XPFTPARM must be in the SYSEXEC library. The agent also calls the XPRXCRC load module, which is installed in *hlq.mlq.*LINKLIB. If that library is not in the link list, add a STEPLIB DD for it.
 3. Security is determined using normal z/OS security server rules.
 
 If "Backup then Overwrite" or "Backup then Append" is set on the File Transfer job in SMA Opcon and the target machine is a z/OS machine, the SMAFT agent attempts to call a REXX program named XPFTBACK, with the name of the target dataset. XPFTBACK is responsible for whatever actions are appropriate to back up the dataset. If it exists, and returns with a zero, the file transfer continues. If XPFTBACK is not found or it returns a non-zero value, the transfer is terminated. A sample member is included in the INSTLIB dataset, with examples of using DFSMS/hsm or SMCOPY to backup the dataset.
