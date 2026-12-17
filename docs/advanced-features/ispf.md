@@ -317,6 +317,8 @@ Event table addition and alteration:
 └─────────────────────────────────────────────────────────────────┘
 ```
 
+The **Action Type** field accepts `$JOB`, `$SCHEDULE`, `$MACHINE`, `$PROPERTY`, `$TOKEN` (saved as `$PROPERTY`), `$THRESHOLD`, `$CONSOLE`, and `$NOTIFY`.
+
 In the above example, an existing entry in the table is used as a template to create a new entry. The resulting MSGIN Command sent to SAM is:
 
 $JOB:ADD,CURRENT,SYSProd,IVPJOB09,ONRequest,TSOID01,*password*
@@ -404,3 +406,79 @@ Automation table updates require UPDATE permission to the SAF profile **OPCON.XP
 
       RDEFINE FACILITY OPCON.XPS$%.XPSPF UACC(READ)
       PERMIT OPCON.XPS$%.XPSPF CLASS(FACILITY) ID(USERA SCHED) ACC(UPDATE)
+
+## ISPF dialog messages
+
+The ISPF Automation Table Administrator displays the following messages. ISPF shows the short message in the upper right corner of the panel. Press **F1** (HELP) while the short message is displayed to see the long message. Messages without a short message display the long message directly. In the message texts, `&ZUSER` is your TSO user ID and *x* is the XPSID of the agent you are working with.
+
+| Message ID | Short message | Long message | What to do |
+|---|---|---|---|
+| XPSM000 | `Enter Request` | `Select active table for display - Line Commands S)elect, A)dd` | Enter a line command or a primary command. |
+| XPSM000A | `Add Failed` | `Add failed - Entry not unique?` | Change the entry so that it does not duplicate an existing entry in the table. |
+| XPSM001 | `Table is Empty` | `Selected table has no entries on this system` | None. Use the **A** line command to add an entry. |
+| XPSM002 | `DSN Table Updated` | `Entry has been updated on all Sysplex members` | None. |
+| XPSM003 | `WTO Table Updated` | `Entry has been updated on all Sysplex members` | None. |
+| XPSM004 | `Event Table Updated` | `Event has been updated on all Sysplex members` | None. |
+| XPSM005 | `Entry Deleted` | `Table entry has been deleted on all Sysplex members` | None. |
+| XPSM006 | `Invalid Event Type` | `Schd Date and Schd Name Required` | Enter values in **Schd Date** and **Schd Name**. |
+| XPSM007 | `Invalid $JOB Action Request` | `Element name and Frequency required` | Enter the job name in **Element** and a **Frequency**. |
+| XPSM008 | `Invalid $SCHEDULE Action Request` | `Schd Date and Schd Name Required` | Enter the schedule name in **Schd Name**. |
+| XPSM009 | `Invalid $MACHINE Action Request` | `Element (Machine id) and Status (Up, Down, Limited) required` | Enter the machine ID in **Element** and `UP`, `DOWN`, `LIMITED`, `U`, `D`, or `L` in **Set Type**. |
+| XPSM010 | `Invalid $PROPERTY Request` | `Name is required; Value is required for ADD or SET` | Enter the property or threshold name in **Element** and the value in **Schd Name**. A `$THRESHOLD` value must be numeric. |
+| XPSM011 | `Invalid $CONSOLE:DISPLAY Action Request` | `Only valid action is: DISPLAY. Set type and Message are required.` | Enter the text to display in **Message**. |
+| XPSM012 | `Invalid $EVENT:LOG Action Request` | `Message is required` | Enter the text in **Message**. |
+| XPSM013 | `Invalid $NOTIFY:LOG Request` | `Notify Message of 1-30 characters is required` | Enter the notification text in **Message**. |
+| XPSM014 | `Invalid $NOTIFY:LOG Request` | `Event Number must be 5 digit numeric from 00001-99999` | Enter a five-digit event number in **Element**. |
+| XPSM015 | `Invalid $NOTIFY:LOG Request` | `Severity Level Must be I = Information, W = Warning, or E = Error` | Enter `I`, `W`, or `E` in **Set Type**. |
+| XPSM016 | `Invalid Time Range` | `Valid Ranges are 00:00 to 23:59; Max Hr=23, Max Min=59; Format=HH:MM-HH:MM` | Enter the **Time Range** in the format `HH:MM-HH:MM`, with hours from 00 to 23 and minutes from 00 to 59. |
+| XPSM017 | `Date keyword or blank` | `Valid keywords are CURRENT, NEXT, LATEST, EARLIEST or blank (A blank entry will use the schedule date in job step messages, otherwise it is equivalent to CURRENT)` | Enter `CURRENT`, `NEXT`, `LATEST`, or `EARLIEST` in **Schd Date**, or leave it blank. |
+| XPSM018A | None | `XPSPAUTH not called with APF authorisation.  Add XPSPAUTH to the AUTHCMD NAMES section in the IKJTSOxx parmlib member.` | Add XPSPAUTH to the `AUTHCMD NAMES` section of the `IKJTSOxx` parmlib member, and make sure that XPSPAUTH is in an APF-authorized library. Refer to [TSO parameters](../customization.md#tso-parameters). |
+| XPSM018L | None | `XPSPAUTH not in LINKLIST or STEPLIB.` | Make XPSPAUTH available to your TSO session through the LINKLIST or a STEPLIB. |
+| XPSM018S | None | `&ZUSER does not permission to update the automation tables. This requires UPDATE permission to the FACILITY class profile OPCON.XPS$x.XPSPF` | Ask your security administrator for UPDATE access to the `OPCON.XPS$x.XPSPF` profile in the FACILITY class. Refer to [Securing automation table updates](#securing-automation-table-updates). |
+
+When XPSM018A, XPSM018L, or XPSM018S is displayed, the dialog runs in read-only mode and shows `READONLY` in the title line of the main menu. You can display the tables, but you cannot update them.
+
+## Related topics
+
+- [REXX functions for the z/OS Agent](../reference/rexx-functions.md)
+- [Using the XPSCOMM interface routine](xpscomm.md)
+- [Mapping z/OS users to OpCon user and token definitions](mapping.md)
+- [SAF resource reference](../reference/saf-resources.md)
+
+## ISPF dialog messages
+
+The ISPF Automation Table Administrator displays the following messages. ISPF shows the short message in the upper right corner of the panel. Press **F1** (HELP) while the short message is displayed to see the long message. Messages without a short message display the long message directly. In the message texts, `&ZUSER` is your TSO user ID and *x* is the XPSID of the agent you are working with.
+
+| Message ID | Short message | Long message | What to do |
+|---|---|---|---|
+| XPSM000 | `Enter Request` | `Select active table for display - Line Commands S)elect, A)dd` | Enter a line command or a primary command. |
+| XPSM000A | `Add Failed` | `Add failed - Entry not unique?` | Change the entry so that it does not duplicate an existing entry in the table. |
+| XPSM001 | `Table is Empty` | `Selected table has no entries on this system` | None. Use the **A** line command to add an entry. |
+| XPSM002 | `DSN Table Updated` | `Entry has been updated on all Sysplex members` | None. |
+| XPSM003 | `WTO Table Updated` | `Entry has been updated on all Sysplex members` | None. |
+| XPSM004 | `Event Table Updated` | `Event has been updated on all Sysplex members` | None. |
+| XPSM005 | `Entry Deleted` | `Table entry has been deleted on all Sysplex members` | None. |
+| XPSM006 | `Invalid Event Type` | `Schd Date and Schd Name Required` | Enter values in **Schd Date** and **Schd Name**. |
+| XPSM007 | `Invalid $JOB Action Request` | `Element name and Frequency required` | Enter the job name in **Element** and a **Frequency**. |
+| XPSM008 | `Invalid $SCHEDULE Action Request` | `Schd Date and Schd Name Required` | Enter the schedule name in **Schd Name**. |
+| XPSM009 | `Invalid $MACHINE Action Request` | `Element (Machine id) and Status (Up, Down, Limited) required` | Enter the machine ID in **Element** and `UP`, `DOWN`, `LIMITED`, `U`, `D`, or `L` in **Set Type**. |
+| XPSM010 | `Invalid $PROPERTY Request` | `Name is required; Value is required for ADD or SET` | Enter the property or threshold name in **Element** and the value in **Schd Name**. A `$THRESHOLD` value must be numeric. |
+| XPSM011 | `Invalid $CONSOLE:DISPLAY Action Request` | `Only valid action is: DISPLAY. Set type and Message are required.` | Enter the text to display in **Message**. |
+| XPSM012 | `Invalid $EVENT:LOG Action Request` | `Message is required` | Enter the text in **Message**. |
+| XPSM013 | `Invalid $NOTIFY:LOG Request` | `Notify Message of 1-30 characters is required` | Enter the notification text in **Message**. |
+| XPSM014 | `Invalid $NOTIFY:LOG Request` | `Event Number must be 5 digit numeric from 00001-99999` | Enter a five-digit event number in **Element**. |
+| XPSM015 | `Invalid $NOTIFY:LOG Request` | `Severity Level Must be I = Information, W = Warning, or E = Error` | Enter `I`, `W`, or `E` in **Set Type**. |
+| XPSM016 | `Invalid Time Range` | `Valid Ranges are 00:00 to 23:59; Max Hr=23, Max Min=59; Format=HH:MM-HH:MM` | Enter the **Time Range** in the format `HH:MM-HH:MM`, with hours from 00 to 23 and minutes from 00 to 59. |
+| XPSM017 | `Date keyword or blank` | `Valid keywords are CURRENT, NEXT, LATEST, EARLIEST or blank (A blank entry will use the schedule date in job step messages, otherwise it is equivalent to CURRENT)` | Enter `CURRENT`, `NEXT`, `LATEST`, or `EARLIEST` in **Schd Date**, or leave it blank. |
+| XPSM018A | None | `XPSPAUTH not called with APF authorisation.  Add XPSPAUTH to the AUTHCMD NAMES section in the IKJTSOxx parmlib member.` | Add XPSPAUTH to the `AUTHCMD NAMES` section of the `IKJTSOxx` parmlib member, and make sure that XPSPAUTH is in an APF-authorized library. Refer to [TSO parameters](../customization.md#tso-parameters). |
+| XPSM018L | None | `XPSPAUTH not in LINKLIST or STEPLIB.` | Make XPSPAUTH available to your TSO session through the LINKLIST or a STEPLIB. |
+| XPSM018S | None | `&ZUSER does not permission to update the automation tables. This requires UPDATE permission to the FACILITY class profile OPCON.XPS$x.XPSPF` | Ask your security administrator for UPDATE access to the `OPCON.XPS$x.XPSPF` profile in the FACILITY class. Refer to [Securing automation table updates](#securing-automation-table-updates). |
+
+When XPSM018A, XPSM018L, or XPSM018S is displayed, the dialog runs in read-only mode and shows `READONLY` in the title line of the main menu. You can display the tables, but you cannot update them.
+
+## Related topics
+
+- [REXX functions for the z/OS Agent](../reference/rexx-functions.md)
+- [Using the XPSCOMM interface routine](xpscomm.md)
+- [Mapping z/OS users to OpCon user and token definitions](mapping.md)
+- [SAF resource reference](../reference/saf-resources.md)

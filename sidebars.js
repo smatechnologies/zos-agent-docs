@@ -47,6 +47,7 @@ module.exports = {
         'reference/multiple-lsams',
         'reference/standalone-file-transfer',
         'reference/djf',
+        'reference/rexx-functions',
         'reference/translation-tables',
         'reference/uss-and-zfs',
         'reference/tls',
